@@ -50,10 +50,7 @@
 <p class="subtle" id="targetNote"></p><p id="verdict"></p>
 <dl class="metrics"><dt>Profit at proposed rent</dt><dd id="profit"></dd><dt>Above / below target</dt><dd id="gap"></dd><dt>Occupied beds</dt><dd id="occupied"></dd><dt>Monthly resident revenue</dt><dd id="revenue"></dd><dt>Monthly operating expenses</dt><dd id="operating"></dd><dt>Operating surplus before rent</dt><dd id="surplus"></dd><dt>Beds to break even at proposed rent</dt><dd id="breakEven"></dd><dt>Beds to hit target at proposed rent</dt><dd id="required"></dd></dl>
 </section>
-<section class="panel quote"><h2>Rent quote</h2>
-<div class="actions quote-copy"><button class="primary" type="button" id="copy">Copy rent quote</button><button type="button" id="useMax">Use maximum as offer</button></div>
-<textarea class="quote-text" id="quote" readonly aria-label="Rent quote text" rows="2"></textarea>
-<p class="subtle" id="copyStatus" role="status">The quote uses your proposed building rent.</p>
+<section class="panel quote"><h2>Save quote</h2>
 <form class="save-form" id="saveQuote">
 <label>Quote name<input id="quoteName" maxlength="100" placeholder="e.g. Navrangpura PG – first offer"></label>
 <div class="actions"><button id="saveQuoteButton" type="submit">Save quote</button></div>
@@ -91,7 +88,6 @@ const money = new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',max
 const percent = new Intl.NumberFormat('en-IN',{style:'percent',maximumFractionDigits:1});
 const show = (id,value) => { byId(id).textContent = value; };
 const fmt = value => money.format(value);
-let maximum = 0;
 let floorId = 0;
 function calculate(beds, occupancy, rate, expenses, target, offer) {
   const occupied = Math.floor(beds * occupancy / 100 + 1e-9);
@@ -156,14 +152,11 @@ function update() {
   const invalid = document.querySelector('input:invalid');
   byId('errors').hidden = !invalid;
   show('errors',invalid?'Enter a valid number for '+(invalid.getAttribute('aria-label')||invalid.parentElement.textContent.trim())+'.':'');
-  byId('copy').disabled = Boolean(invalid);
   byId('saveQuoteButton').disabled = Boolean(invalid);
-  byId('useMax').disabled = Boolean(invalid);
   if(invalid) {
     for(const id of ['rooms','beds','expenseSummary','maximum','targetNote','profit','gap','occupied','revenue','operating','surplus','breakEven','required']) show(id,'—');
     show('verdict','Check the highlighted input.');
     byId('verdict').className='bad';
-    byId('quote').value='';
     byId('scenarios').replaceChildren();
     return;
   }
@@ -174,14 +167,13 @@ function update() {
   const beds = floors.reduce((sum,row)=>sum+row[2],0);
   const operating = expenses.reduce((sum,cost)=>sum+cost,0);
   const result = calculate(beds,occupancy,rate,operating,target,offer);
-  maximum = result.maximum;
   const gap = result.profit-target;
   show('rooms',rooms);
   show('beds',beds);
   show('expenseSummary','· '+fmt(operating));
-  show('maximum',fmt(maximum));
+  show('maximum',fmt(result.maximum));
   show('targetNote','At '+percent.format(occupancy/100)+' planned occupancy and '+fmt(target)+' target profit');
-  show('verdict',gap>=0?'Proposed rent meets your profit target':maximum===0?'No room for positive rent at this profit target':'Proposed rent falls short of your profit target');
+  show('verdict',gap>=0?'Proposed rent meets your profit target':result.maximum===0?'No room for positive rent at this profit target':'Proposed rent falls short of your profit target');
   byId('verdict').className=gap>=0?'good':'bad';
   show('profit',fmt(result.profit));
   show('gap',fmt(gap));
@@ -191,8 +183,6 @@ function update() {
   show('surplus',fmt(result.surplus));
   show('breakEven',threshold(operating+offer,rate,beds));
   show('required',threshold(operating+offer+target,rate,beds));
-  byId('quote').value='For '+(property.trim()||'this property')+', we can offer '+fmt(offer)+' per month as building rent.';
-  show('copyStatus','The quote uses your proposed building rent.');
   const scenarios = byId('scenarios');
   scenarios.replaceChildren();
   for(const level of [100,95,90,85,80,75,70]) {
@@ -213,23 +203,11 @@ byId('add').addEventListener('click',()=>{
   update();
   row.querySelector('input').focus();
 });
-byId('useMax').addEventListener('click',()=>{byId('offer').value=maximum;update();});
 byId('reset').addEventListener('click',()=>{
   if(window.confirm('Replace your current inputs with the sample property example?')) {
     load(defaults);
     byId('quoteName').value = '';
     show('saveStatus','');
-  }
-});
-byId('copy').addEventListener('click',async()=>{
-  const quote=byId('quote');
-  try {
-    await navigator.clipboard.writeText(quote.value);
-    show('copyStatus','Rent quote copied.');
-  } catch {
-    quote.focus();
-    quote.select();
-    show('copyStatus','Quote selected. Use your device’s Copy command.');
   }
 });
 function readQuotes() {
