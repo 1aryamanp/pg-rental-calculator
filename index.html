@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173e36">
+<meta name="description" content="Estimate the building rent your PG can afford and prepare a monthly rent quote.">
+<title>PG Rental Calculator | HOME PG</title>
+<style>
+:root{color-scheme:light;--ink:#17332e;--muted:#4d6962;--rule:#d9e5df;--green:#17644f;--surface:#fff;--bg:#f3f7f4;--warn:#9e392d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:28px 24px 56px}header{background:#173e36;color:#fff;border-radius:20px;padding:26px 32px 30px;margin-bottom:22px}header p{margin:0;color:#d4f0e6}header .brand{font-weight:750;letter-spacing:.13em;font-size:.82rem}h1{margin:5px 0 6px;font-size:clamp(1.8rem,5vw,2.9rem);line-height:1.12;letter-spacing:-.035em}h2{font-size:1.16rem;margin:0 0 14px}h3{font-size:1rem;margin:0 0 8px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.stack{display:grid;gap:16px}.panel{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:18px 20px}.decision{background:#e5f3e9;border-color:#c7e1d4}.decision output{display:block;font-size:clamp(2rem,6vw,3rem);font-weight:780;line-height:1.15;letter-spacing:-.045em;overflow-wrap:anywhere}.decision p{margin:5px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:11px 14px}.wide{grid-column:1/-1}label{display:block;font-weight:650;font-size:.9rem}input,textarea,button{font:inherit}input,textarea{display:block;width:100%;padding:7px 9px;border:1px solid #95afa6;border-radius:8px;color:var(--ink);background:#f9fcfa}input{min-height:40px;margin-top:4px}input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #378c73;outline-offset:2px}input:invalid{border-color:var(--warn)}button{border:1px solid var(--green);border-radius:9px;min-height:44px;padding:7px 13px;font-weight:700;color:var(--green);background:#fff;cursor:pointer}button.primary{background:var(--green);color:white}button:disabled{opacity:.55;cursor:default}summary{font-weight:740;cursor:pointer}details[open]>summary{margin-bottom:13px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.91rem}th,td{padding:7px 4px;border-bottom:1px solid var(--rule);text-align:right}th:first-child,td:first-child{text-align:left}th{font-size:.83rem;color:var(--muted)}td input{margin:0;min-width:0}td button{min-height:38px;padding:4px 7px}tfoot td{font-weight:720}.counts{width:19%}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.subtle{color:var(--muted);font-size:.875rem}.metrics{display:grid;grid-template-columns:1fr auto;margin:12px 0 0;gap:6px 10px;font-size:.94rem}.metrics dt{color:var(--muted)}.metrics dd{margin:0;text-align:right;font-weight:700}.bad{color:var(--warn);font-weight:700}.good{color:#166148;font-weight:700}.expenses label{display:grid;grid-template-columns:1fr minmax(100px,36%);gap:12px;align-items:center;margin-bottom:8px}.expenses input{margin:0}.quote-text{margin-top:10px;min-height:5rem}.error{color:var(--warn);font-weight:700}.reset{margin:0}.quote-copy{margin-top:0}@media(max-width:740px){main{padding:14px 12px 32px}header{padding:20px;margin-bottom:14px}.layout{display:flex;flex-direction:column;gap:14px}.stack{width:100%;display:contents}.decision{order:0}.assumptions{order:1}.quote{order:2}.capacity{order:3}.expenses{order:4}.sensitivity{order:5}.panel{width:100%;padding:15px}.metrics{font-size:.89rem}}
+</style>
+</head>
+<body>
+<main>
+<header><p class="brand">HOME PG</p><h1>PG Rental Calculator</h1><p>Estimate the rent you can offer for a new PG.</p></header>
+<div class="layout">
+<div class="stack">
+<section class="panel assumptions">
+<h2>Property &amp; lease assumptions</h2>
+<div class="fields" id="assumptions">
+<label class="wide">Property name<input id="property" type="text" maxlength="100"></label>
+<label>Planned occupancy (%)<input id="occupancy" type="number" min="0" max="100" step="0.01" required></label>
+<label>Resident rent (₹/month)<input id="rate" type="number" min="0" step="1" required></label>
+<label>Target profit (₹/month)<input id="target" type="number" min="0" step="1" required></label>
+<label>Proposed building rent (₹/month)<input id="offer" type="number" min="0" step="1" required></label>
+</div>
+<p class="error" id="errors" role="status" hidden></p>
+</section>
+<details class="panel capacity" open><summary>Floor &amp; bed capacity</summary>
+<table><thead><tr><th scope="col">Floor</th><th scope="col" class="counts">Rooms</th><th scope="col" class="counts">Beds</th><th scope="col"><span class="subtle">Remove</span></th></tr></thead>
+<tbody id="floors"></tbody><tfoot><tr><td>Total</td><td id="rooms"></td><td id="beds"></td><td></td></tr></tfoot></table>
+<div class="actions"><button id="add" type="button">Add floor</button></div>
+</details>
+<details class="panel expenses"><summary>Monthly operating expenses <span id="expenseSummary"></span></summary>
+<div id="expenses"></div>
+<p class="subtle">Expenses stay at the entered amounts across occupancy scenarios.</p>
+</details>
+</div>
+<div class="stack">
+<section class="panel decision" aria-labelledby="rentTitle">
+<h2 id="rentTitle">Maximum monthly building rent</h2>
+<output id="maximum" aria-live="polite"></output>
+<p class="subtle" id="targetNote"></p><p id="verdict"></p>
+<dl class="metrics"><dt>Profit at proposed rent</dt><dd id="profit"></dd><dt>Above / below target</dt><dd id="gap"></dd><dt>Occupied beds</dt><dd id="occupied"></dd><dt>Monthly resident revenue</dt><dd id="revenue"></dd><dt>Monthly operating expenses</dt><dd id="operating"></dd><dt>Operating surplus before rent</dt><dd id="surplus"></dd><dt>Beds to break even at proposed rent</dt><dd id="breakEven"></dd><dt>Beds to hit target at proposed rent</dt><dd id="required"></dd></dl>
+</section>
+<section class="panel quote"><h2>Rent quote</h2>
+<div class="actions quote-copy"><button class="primary" type="button" id="copy">Copy rent quote</button><button type="button" id="useMax">Use maximum as offer</button></div>
+<textarea class="quote-text" id="quote" readonly aria-label="Rent quote text" rows="2"></textarea>
+<p class="subtle" id="copyStatus" role="status">The quote uses your proposed building rent.</p>
+</section>
+<section class="panel sensitivity"><h2>Occupancy scenarios</h2>
+<table><thead><tr><th scope="col">Occupancy</th><th scope="col">Beds</th><th scope="col">Max rent</th><th scope="col">Profit at offer</th></tr></thead><tbody id="scenarios"></tbody></table>
+<p class="subtle">Projected occupancy rounds down to whole beds.</p>
+</section>
+</div>
+</div>
+<div class="actions"><button type="button" id="reset" class="reset">Reload sample property</button></div>
+</main>
+<script type="module">
+const defaults = {
+  property:'Sample PG', occupancy:90, rate:11000, target:75000, offer:165000,
+  floors:[['Ground floor',8,16],['1st floor',10,20],['2nd floor',10,20]],
+  expenses:[35000,22000,18000,18000,100000,40000,5000,12000,5000,0,0]
+};
+const expenseLabels = ['Maharaj salary','Cleaning staff','Manager salary','Security','Food groceries','Electricity','Wi-Fi','Maintenance','Other expenses','Additional recurring costs','Monthly fit-out recovery'];
+const assumptions = ['property','occupancy','rate','target','offer'];
+const key = 'home-pg-calculator-v1';
+const byId = id => document.getElementById(id);
+const money = new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
+const percent = new Intl.NumberFormat('en-IN',{style:'percent',maximumFractionDigits:1});
+const show = (id,value) => { byId(id).textContent = value; };
+const fmt = value => money.format(value);
+let maximum = 0;
+let floorId = 0;
+function calculate(beds, occupancy, rate, expenses, target, offer) {
+  const occupied = Math.floor(beds * occupancy / 100 + 1e-9);
+  const revenue = occupied * rate;
+  const surplus = revenue - expenses;
+  return {occupied, revenue, surplus, maximum:Math.max(0,surplus-target), profit:surplus-offer};
+}
+function input(type,value,label) {
+  const field = document.createElement('input');
+  field.type = type;
+  field.value = value;
+  field.setAttribute('aria-label',label);
+  if(type==='number') {
+    field.min = '0';
+    field.step = '1';
+    field.required = true;
+  }
+  return field;
+}
+function addFloor([name,rooms,beds]) {
+  const row = byId('floors').insertRow();
+  const id = ++floorId;
+  row.insertCell().append(input('text',name,'Floor '+id+' name'));
+  row.insertCell().append(input('number',rooms,'Floor '+id+' rooms'));
+  row.insertCell().append(input('number',beds,'Floor '+id+' beds'));
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = '×';
+  remove.setAttribute('aria-label','Remove floor '+id);
+  remove.addEventListener('click',()=>{row.remove();update();});
+  row.insertCell().append(remove);
+  return row;
+}
+function load(data) {
+  assumptions.forEach(id=>{byId(id).value=data[id];});
+  byId('floors').replaceChildren();
+  data.floors.forEach(addFloor);
+  byId('expenses').replaceChildren();
+  expenseLabels.forEach((name,index)=>{
+    const label = document.createElement('label');
+    label.append(name,input('number',data.expenses[index],name+' in rupees per month'));
+    byId('expenses').append(label);
+  });
+  update();
+}
+function read() {
+  const fields = Object.fromEntries(assumptions.map(id=>[id,id==='property'?byId(id).value:byId(id).valueAsNumber]));
+  const floors = Array.from(byId('floors').rows,row=>{
+    const [name,rooms,beds] = row.querySelectorAll('input');
+    return [name.value,rooms.valueAsNumber,beds.valueAsNumber];
+  });
+  const expenses = Array.from(byId('expenses').querySelectorAll('input'),field=>field.valueAsNumber);
+  return {...fields,floors,expenses};
+}
+function threshold(cost,rate,beds) {
+  if(cost===0) return '0 beds';
+  if(rate===0) return 'Requires resident rent';
+  const count = Math.ceil(cost/rate);
+  return count+' beds'+(beds>0?' ('+percent.format(count/beds)+')':'')+(count>beds?' · over capacity':'');
+}
+function update() {
+  const invalid = document.querySelector('input:invalid');
+  byId('errors').hidden = !invalid;
+  show('errors',invalid?'Enter a valid number for '+(invalid.getAttribute('aria-label')||invalid.parentElement.textContent.trim())+'.':'');
+  byId('copy').disabled = Boolean(invalid);
+  byId('useMax').disabled = Boolean(invalid);
+  if(invalid) {
+    for(const id of ['rooms','beds','expenseSummary','maximum','targetNote','profit','gap','occupied','revenue','operating','surplus','breakEven','required']) show(id,'—');
+    show('verdict','Check the highlighted input.');
+    byId('verdict').className='bad';
+    byId('quote').value='';
+    byId('scenarios').replaceChildren();
+    return;
+  }
+  const data = read();
+  try {localStorage.setItem(key,JSON.stringify(data));} catch {}
+  const {property,occupancy,rate,target,offer,floors,expenses} = data;
+  const rooms = floors.reduce((sum,row)=>sum+row[1],0);
+  const beds = floors.reduce((sum,row)=>sum+row[2],0);
+  const operating = expenses.reduce((sum,cost)=>sum+cost,0);
+  const result = calculate(beds,occupancy,rate,operating,target,offer);
+  maximum = result.maximum;
+  const gap = result.profit-target;
+  show('rooms',rooms);
+  show('beds',beds);
+  show('expenseSummary','· '+fmt(operating));
+  show('maximum',fmt(maximum));
+  show('targetNote','At '+percent.format(occupancy/100)+' planned occupancy and '+fmt(target)+' target profit');
+  show('verdict',gap>=0?'Proposed rent meets your profit target':maximum===0?'No room for positive rent at this profit target':'Proposed rent falls short of your profit target');
+  byId('verdict').className=gap>=0?'good':'bad';
+  show('profit',fmt(result.profit));
+  show('gap',fmt(gap));
+  show('occupied',result.occupied+' of '+beds);
+  show('revenue',fmt(result.revenue));
+  show('operating',fmt(operating));
+  show('surplus',fmt(result.surplus));
+  show('breakEven',threshold(operating+offer,rate,beds));
+  show('required',threshold(operating+offer+target,rate,beds));
+  byId('quote').value='For '+(property.trim()||'this property')+', we can offer '+fmt(offer)+' per month as building rent.';
+  show('copyStatus','The quote uses your proposed building rent.');
+  const scenarios = byId('scenarios');
+  scenarios.replaceChildren();
+  for(const level of [100,95,90,85,80,75,70]) {
+    const scenario = calculate(beds,level,rate,operating,target,offer);
+    const row = scenarios.insertRow();
+    for(const value of [level+'%',scenario.occupied,fmt(scenario.maximum),fmt(scenario.profit)]) row.insertCell().textContent=value;
+    if(scenario.profit<target) row.cells[3].className='bad';
+  }
+}
+document.addEventListener('input',event=>{if(event.target.matches('input')) update();});
+byId('add').addEventListener('click',()=>{
+  const row=addFloor(['Additional floor',0,0]);
+  update();
+  row.querySelector('input').focus();
+});
+byId('useMax').addEventListener('click',()=>{byId('offer').value=maximum;update();});
+byId('reset').addEventListener('click',()=>{
+  if(window.confirm('Replace your current inputs with the sample property example?')) load(defaults);
+});
+byId('copy').addEventListener('click',async()=>{
+  const quote=byId('quote');
+  try {
+    await navigator.clipboard.writeText(quote.value);
+    show('copyStatus','Rent quote copied.');
+  } catch {
+    quote.focus();
+    quote.select();
+    show('copyStatus','Quote selected. Use your device’s Copy command.');
+  }
+});
+let saved;
+try {saved=JSON.parse(localStorage.getItem(key));} catch {}
+load(saved && Array.isArray(saved.floors) && saved.expenses?.length===expenseLabels.length ? saved : defaults);
+</script>
+</body>
+</html>
