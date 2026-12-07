@@ -9,11 +9,17 @@
 <style>
 :root{color-scheme:light;--ink:#17332e;--muted:#4d6962;--rule:#d9e5df;--green:#17644f;--surface:#fff;--bg:#f3f7f4;--warn:#9e392d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:28px 24px 56px}header{background:#173e36;color:#fff;border-radius:20px;padding:26px 32px 30px;margin-bottom:22px}header p{margin:0;color:#d4f0e6}header .brand{font-weight:750;letter-spacing:.13em;font-size:.82rem}h1{margin:5px 0 6px;font-size:clamp(1.8rem,5vw,2.9rem);line-height:1.12;letter-spacing:-.035em}h2{font-size:1.16rem;margin:0 0 14px}h3{font-size:1rem;margin:0 0 8px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.stack{display:grid;gap:16px}.panel{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:18px 20px}.decision{background:#e5f3e9;border-color:#c7e1d4}.decision output{display:block;font-size:clamp(2rem,6vw,3rem);font-weight:780;line-height:1.15;letter-spacing:-.045em;overflow-wrap:anywhere}.decision p{margin:5px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:11px 14px}.wide{grid-column:1/-1}label{display:block;font-weight:650;font-size:.9rem}input,textarea,button{font:inherit}input,textarea{display:block;width:100%;padding:7px 9px;border:1px solid #95afa6;border-radius:8px;color:var(--ink);background:#f9fcfa}input{min-height:40px;margin-top:4px}input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #378c73;outline-offset:2px}input:invalid{border-color:var(--warn)}button{border:1px solid var(--green);border-radius:9px;min-height:44px;padding:7px 13px;font-weight:700;color:var(--green);background:#fff;cursor:pointer}button.primary{background:var(--green);color:white}button:disabled{opacity:.55;cursor:default}summary{font-weight:740;cursor:pointer}details[open]>summary{margin-bottom:13px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.91rem}th,td{padding:7px 4px;border-bottom:1px solid var(--rule);text-align:right}th:first-child,td:first-child{text-align:left}th{font-size:.83rem;color:var(--muted)}td input{margin:0;min-width:0}td button{min-height:38px;padding:4px 7px}tfoot td{font-weight:720}.counts{width:19%}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.subtle{color:var(--muted);font-size:.875rem}.metrics{display:grid;grid-template-columns:1fr auto;margin:12px 0 0;gap:6px 10px;font-size:.94rem}.metrics dt{color:var(--muted)}.metrics dd{margin:0;text-align:right;font-weight:700}.bad{color:var(--warn);font-weight:700}.good{color:#166148;font-weight:700}.expenses label{display:grid;grid-template-columns:1fr minmax(100px,36%);gap:12px;align-items:center;margin-bottom:8px}.expenses input{margin:0}.quote-text{margin-top:10px;min-height:5rem}.error{color:var(--warn);font-weight:700}.reset{margin:0}.quote-copy{margin-top:0}@media(max-width:740px){main{padding:14px 12px 32px}header{padding:20px;margin-bottom:14px}.layout{display:flex;flex-direction:column;gap:14px}.stack{width:100%;display:contents}.decision{order:0}.assumptions{order:1}.quote{order:2}.capacity{order:3}.expenses{order:4}.sensitivity{order:5}.panel{width:100%;padding:15px}.metrics{font-size:.89rem}}
+[hidden]{display:none!important}.site-nav{display:flex;gap:8px;margin:0 0 16px}.site-nav button[aria-pressed=true]{background:var(--green);color:white}.saved-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}.saved-item{border:1px solid var(--rule);border-radius:12px;padding:12px;overflow-wrap:anywhere}.saved-item h3,.saved-item p{margin:0 0 4px}.save-form{margin-top:16px}.save-form input{max-width:340px}
 </style>
 </head>
 <body>
 <main>
 <header><p class="brand">HOME PG</p><h1>PG Rental Calculator</h1><p>Estimate the rent you can offer for a new PG.</p></header>
+<nav class="site-nav" aria-label="Calculator views">
+<button id="calculatorTab" type="button" aria-controls="calculatorView" aria-pressed="true">Calculator</button>
+<button id="savedTab" type="button" aria-controls="savedView" aria-pressed="false">Saved Quotes</button>
+</nav>
+<div id="calculatorView">
 <div class="layout">
 <div class="stack">
 <section class="panel assumptions">
@@ -48,6 +54,11 @@
 <div class="actions quote-copy"><button class="primary" type="button" id="copy">Copy rent quote</button><button type="button" id="useMax">Use maximum as offer</button></div>
 <textarea class="quote-text" id="quote" readonly aria-label="Rent quote text" rows="2"></textarea>
 <p class="subtle" id="copyStatus" role="status">The quote uses your proposed building rent.</p>
+<form class="save-form" id="saveQuote">
+<label>Quote name<input id="quoteName" maxlength="100" placeholder="e.g. Navrangpura PG – first offer"></label>
+<div class="actions"><button id="saveQuoteButton" type="submit">Save quote</button></div>
+<p id="saveStatus" class="subtle" role="status"></p>
+</form>
 </section>
 <section class="panel sensitivity"><h2>Occupancy scenarios</h2>
 <table><thead><tr><th scope="col">Occupancy</th><th scope="col">Beds</th><th scope="col">Max rent</th><th scope="col">Profit at offer</th></tr></thead><tbody id="scenarios"></tbody></table>
@@ -56,6 +67,14 @@
 </div>
 </div>
 <div class="actions"><button type="button" id="reset" class="reset">Reload sample property</button></div>
+</div>
+<section id="savedView" class="panel" aria-labelledby="savedTitle" hidden>
+<h2 id="savedTitle">Saved Quotes</h2>
+<p class="subtle">Quotes are stored in this browser on this device.</p>
+<p id="savedStatus" class="subtle" role="status"></p>
+<p id="emptyQuotes">No quotes saved yet. Name and save a quote from the Calculator tab.</p>
+<ul class="saved-list" id="savedList"></ul>
+</section>
 </main>
 <script type="module">
 const defaults = {
@@ -66,6 +85,7 @@ const defaults = {
 const expenseLabels = ['Maharaj salary','Cleaning staff','Manager salary','Security','Food groceries','Electricity','Wi-Fi','Maintenance','Other expenses','Additional recurring costs','Monthly fit-out recovery'];
 const assumptions = ['property','occupancy','rate','target','offer'];
 const key = 'home-pg-calculator-v1';
+const quotesKey = 'home-pg-saved-quotes-v1';
 const byId = id => document.getElementById(id);
 const money = new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
 const percent = new Intl.NumberFormat('en-IN',{style:'percent',maximumFractionDigits:1});
@@ -137,6 +157,7 @@ function update() {
   byId('errors').hidden = !invalid;
   show('errors',invalid?'Enter a valid number for '+(invalid.getAttribute('aria-label')||invalid.parentElement.textContent.trim())+'.':'');
   byId('copy').disabled = Boolean(invalid);
+  byId('saveQuoteButton').disabled = Boolean(invalid);
   byId('useMax').disabled = Boolean(invalid);
   if(invalid) {
     for(const id of ['rooms','beds','expenseSummary','maximum','targetNote','profit','gap','occupied','revenue','operating','surplus','breakEven','required']) show(id,'—');
@@ -181,7 +202,12 @@ function update() {
     if(scenario.profit<target) row.cells[3].className='bad';
   }
 }
-document.addEventListener('input',event=>{if(event.target.matches('input')) update();});
+document.addEventListener('input',event=>{
+  if(event.target.matches('#calculatorView input') && event.target.id!=='quoteName') {
+    show('saveStatus','');
+    update();
+  }
+});
 byId('add').addEventListener('click',()=>{
   const row=addFloor(['Additional floor',0,0]);
   update();
@@ -189,7 +215,11 @@ byId('add').addEventListener('click',()=>{
 });
 byId('useMax').addEventListener('click',()=>{byId('offer').value=maximum;update();});
 byId('reset').addEventListener('click',()=>{
-  if(window.confirm('Replace your current inputs with the sample property example?')) load(defaults);
+  if(window.confirm('Replace your current inputs with the sample property example?')) {
+    load(defaults);
+    byId('quoteName').value = '';
+    show('saveStatus','');
+  }
 });
 byId('copy').addEventListener('click',async()=>{
   const quote=byId('quote');
@@ -200,6 +230,81 @@ byId('copy').addEventListener('click',async()=>{
     quote.focus();
     quote.select();
     show('copyStatus','Quote selected. Use your device’s Copy command.');
+  }
+});
+function readQuotes() {
+  const raw = localStorage.getItem(quotesKey);
+  const quotes = raw ? JSON.parse(raw) : [];
+  if(!Array.isArray(quotes)) throw new Error('Invalid saved quote list');
+  return quotes;
+}
+function switchView(savedView) {
+  byId('calculatorView').hidden = savedView;
+  byId('savedView').hidden = !savedView;
+  byId('calculatorTab').setAttribute('aria-pressed',String(!savedView));
+  byId('savedTab').setAttribute('aria-pressed',String(savedView));
+  if(savedView) renderQuotes();
+}
+function renderQuotes() {
+  const list = byId('savedList');
+  list.replaceChildren();
+  show('savedStatus','');
+  let quotes;
+  try { quotes = readQuotes(); }
+  catch {
+    byId('emptyQuotes').hidden = true;
+    show('savedStatus','Saved quotes could not be read in this browser.');
+    return;
+  }
+  byId('emptyQuotes').hidden = quotes.length>0;
+  for(const quote of quotes) {
+    const item = document.createElement('li');
+    item.className = 'saved-item';
+    const title = document.createElement('h3');
+    title.textContent = quote.name;
+    const detail = document.createElement('p');
+    detail.textContent = (quote.inputs.property.trim() || 'Property')+' · '+fmt(quote.inputs.offer)+' per month';
+    const date = document.createElement('p');
+    date.className = 'subtle';
+    date.textContent = new Date(quote.savedAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.textContent = 'Open in calculator';
+    open.setAttribute('aria-label','Open quote '+quote.name);
+    open.addEventListener('click',()=>{
+      if(JSON.stringify(read())!==JSON.stringify(quote.inputs) && !window.confirm('Replace the current calculator inputs with this saved quote?')) return;
+      load(quote.inputs);
+      byId('quoteName').value = quote.name;
+      show('saveStatus','Opened saved quote. Saving again creates a new entry.');
+      switchView(false);
+      byId('calculatorTab').focus();
+    });
+    actions.append(open);
+    item.append(title,detail,date,actions);
+    list.append(item);
+  }
+}
+byId('calculatorTab').addEventListener('click',()=>switchView(false));
+byId('savedTab').addEventListener('click',()=>switchView(true));
+byId('saveQuote').addEventListener('submit',event=>{
+  event.preventDefault();
+  if(document.querySelector('#calculatorView input:invalid')) return;
+  const field = byId('quoteName');
+  const name = field.value.trim();
+  if(!name) {
+    show('saveStatus','Enter a name for this quote.');
+    field.focus();
+    return;
+  }
+  try {
+    const quotes = readQuotes();
+    quotes.unshift({name, inputs:read(), savedAt:new Date().toISOString()});
+    localStorage.setItem(quotesKey,JSON.stringify(quotes));
+    show('saveStatus','Saved “'+name+'”. Find it under Saved Quotes.');
+  } catch {
+    show('saveStatus','Could not save this quote. Check that browser storage is available.');
   }
 });
 let saved;
