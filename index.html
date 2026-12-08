@@ -10,6 +10,8 @@
 :root{color-scheme:light;--ink:#17332e;--muted:#4d6962;--rule:#d9e5df;--green:#17644f;--surface:#fff;--bg:#f3f7f4;--warn:#9e392d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:28px 24px 56px}header{background:#173e36;color:#fff;border-radius:20px;padding:26px 32px 30px;margin-bottom:22px}header p{margin:0;color:#d4f0e6}header .brand{font-weight:750;letter-spacing:.13em;font-size:.82rem}h1{margin:5px 0 6px;font-size:clamp(1.8rem,5vw,2.9rem);line-height:1.12;letter-spacing:-.035em}h2{font-size:1.16rem;margin:0 0 14px}h3{font-size:1rem;margin:0 0 8px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.stack{display:grid;gap:16px}.panel{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:18px 20px}.decision{background:#e5f3e9;border-color:#c7e1d4}.decision output{display:block;font-size:clamp(2rem,6vw,3rem);font-weight:780;line-height:1.15;letter-spacing:-.045em;overflow-wrap:anywhere}.decision p{margin:5px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:11px 14px}.wide{grid-column:1/-1}label{display:block;font-weight:650;font-size:.9rem}input,textarea,button{font:inherit}input,textarea{display:block;width:100%;padding:7px 9px;border:1px solid #95afa6;border-radius:8px;color:var(--ink);background:#f9fcfa}input{min-height:40px;margin-top:4px}input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #378c73;outline-offset:2px}input:invalid{border-color:var(--warn)}button{border:1px solid var(--green);border-radius:9px;min-height:44px;padding:7px 13px;font-weight:700;color:var(--green);background:#fff;cursor:pointer}button.primary{background:var(--green);color:white}button:disabled{opacity:.55;cursor:default}summary{font-weight:740;cursor:pointer}details[open]>summary{margin-bottom:13px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.91rem}th,td{padding:7px 4px;border-bottom:1px solid var(--rule);text-align:right}th:first-child,td:first-child{text-align:left}th{font-size:.83rem;color:var(--muted)}td input{margin:0;min-width:0}td button{min-height:38px;padding:4px 7px}tfoot td{font-weight:720}.counts{width:19%}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.subtle{color:var(--muted);font-size:.875rem}.metrics{display:grid;grid-template-columns:1fr auto;margin:12px 0 0;gap:6px 10px;font-size:.94rem}.metrics dt{color:var(--muted)}.metrics dd{margin:0;text-align:right;font-weight:700}.bad{color:var(--warn);font-weight:700}.good{color:#166148;font-weight:700}.expenses label{display:grid;grid-template-columns:1fr minmax(100px,36%);gap:12px;align-items:center;margin-bottom:8px}.expenses input{margin:0}.quote-text{margin-top:10px;min-height:5rem}.error{color:var(--warn);font-weight:700}.reset{margin:0}.quote-copy{margin-top:0}@media(max-width:740px){main{padding:14px 12px 32px}header{padding:20px;margin-bottom:14px}.layout{display:flex;flex-direction:column;gap:14px}.stack{width:100%;display:contents}.decision{order:0}.assumptions{order:1}.quote{order:2}.capacity{order:3}.expenses{order:4}.sensitivity{order:5}.panel{width:100%;padding:15px}.metrics{font-size:.89rem}}
 [hidden]{display:none!important}.site-nav{display:flex;gap:8px;margin:0 0 16px}.site-nav button[aria-pressed=true]{background:var(--green);color:white}.saved-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}.saved-item{border:1px solid var(--rule);border-radius:12px;padding:12px;overflow-wrap:anywhere}.delete-quote{color:var(--warn);border-color:var(--warn)}.saved-item h3,.saved-item p{margin:0 0 4px}.save-form{margin-top:16px}.save-form input{max-width:340px}
+
+header{background:linear-gradient(120deg,#173e36,#17644f);border:1px solid #1d5245}.decision{background:#fff;border-color:#b8d7ca}.layout{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}.scenario-table th,.scenario-table td{padding:10px 5px}.scenario-table td{white-space:nowrap}.scenario-table tbody th{color:var(--ink);font-weight:550;text-align:left}.scenario-table .profit-row{background:#e5f3e9}.scenario-table .profit-row th,.scenario-table .profit-row td{font-weight:750}.scenario-table thead th{background:#173e36;color:white}.scenario-wrap{overflow-x:auto}.expense-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,36%);gap:9px;margin-bottom:8px}.expense-row input{min-width:0}.decision #targetNote{margin-top:10px}@media(max-width:440px){.scenario-table{font-size:.8rem}.scenario-table td,.scenario-table th{padding:9px 3px}}
 </style>
 </head>
 <body>
@@ -38,17 +40,22 @@
 <tbody id="floors"></tbody><tfoot><tr><td>Total</td><td id="rooms"></td><td id="beds"></td><td></td></tr></tfoot></table>
 <div class="actions"><button id="add" type="button">Add floor</button></div>
 </details>
-<details class="panel expenses"><summary>Monthly operating expenses <span id="expenseSummary"></span></summary>
+<details class="panel expenses" open><summary>Monthly operating expenses <span id="expenseSummary"></span></summary>
 <div id="expenses"></div>
 <p class="subtle">Expenses stay at the entered amounts across occupancy scenarios.</p>
 </details>
 </div>
 <div class="stack">
 <section class="panel decision" aria-labelledby="rentTitle">
-<h2 id="rentTitle">Maximum monthly building rent</h2>
-<output id="maximum" aria-live="polite"></output>
-<p class="subtle" id="targetNote"></p><p id="verdict"></p>
-<dl class="metrics"><dt>Profit at proposed rent</dt><dd id="profit"></dd><dt>Above / below target</dt><dd id="gap"></dd><dt>Occupied beds</dt><dd id="occupied"></dd><dt>Monthly resident revenue</dt><dd id="revenue"></dd><dt>Monthly operating expenses</dt><dd id="operating"></dd><dt>Operating surplus before rent</dt><dd id="surplus"></dd><dt>Beds to break even at proposed rent</dt><dd id="breakEven"></dd><dt>Beds to hit target at proposed rent</dt><dd id="required"></dd></dl>
+<h2 id="rentTitle">Monthly profit by occupancy</h2>
+<div class="scenario-wrap">
+<table class="scenario-table" aria-labelledby="rentTitle">
+<thead><tr><th scope="col">Monthly breakdown</th><th scope="col">100%</th><th scope="col">90%</th><th scope="col">80%</th></tr></thead>
+<tbody id="scenarios"></tbody>
+</table>
+</div>
+<p class="subtle">Projected occupancy rounds down to whole beds.</p>
+<p class="subtle" id="targetNote"></p>
 </section>
 <section class="panel quote"><h2>Save quote</h2>
 <form class="save-form" id="saveQuote">
@@ -56,10 +63,6 @@
 <div class="actions"><button id="saveQuoteButton" type="submit">Save quote</button></div>
 <p id="saveStatus" class="subtle" role="status"></p>
 </form>
-</section>
-<section class="panel sensitivity"><h2>Occupancy scenarios</h2>
-<table><thead><tr><th scope="col">Occupancy</th><th scope="col">Beds</th><th scope="col">Max rent</th><th scope="col">Profit at offer</th></tr></thead><tbody id="scenarios"></tbody></table>
-<p class="subtle">Projected occupancy rounds down to whole beds.</p>
 </section>
 </div>
 </div>
@@ -127,9 +130,12 @@ function load(data) {
   data.floors.forEach(addFloor);
   byId('expenses').replaceChildren();
   expenseLabels.forEach((name,index)=>{
-    const label = document.createElement('label');
-    label.append(name,input('number',data.expenses[index],name+' in rupees per month'));
-    byId('expenses').append(label);
+    const row = document.createElement('div');
+    row.className = 'expense-row';
+    const label = input('text',data.expenseNames?.[index] ?? name,'Expense '+(index+1)+' name');
+    label.maxLength = 80;
+    row.append(label,input('number',data.expenses[index],name+' in rupees per month'));
+    byId('expenses').append(row);
   });
   update();
 }
@@ -139,58 +145,62 @@ function read() {
     const [name,rooms,beds] = row.querySelectorAll('input');
     return [name.value,rooms.valueAsNumber,beds.valueAsNumber];
   });
-  const expenses = Array.from(byId('expenses').querySelectorAll('input'),field=>field.valueAsNumber);
-  return {...fields,floors,expenses};
+  const expenses = Array.from(byId('expenses').querySelectorAll('input[type=number]'),field=>field.valueAsNumber);
+  const expenseNames = Array.from(byId('expenses').querySelectorAll('input[type=text]'),field=>field.value);
+  return {...fields,floors,expenses,expenseNames};
 }
-function threshold(cost,rate,beds) {
-  if(cost===0) return '0 beds';
-  if(rate===0) return 'Requires resident rent';
-  const count = Math.ceil(cost/rate);
-  return count+' beds'+(beds>0?' ('+percent.format(count/beds)+')':'')+(count>beds?' · over capacity':'');
+function renderScenarios(results, beds, offer, expenses) {
+  const table = byId('scenarios');
+  table.replaceChildren();
+  const rows = [
+    ['Occupied beds', result=>result.occupied+' of '+beds],
+    ['Total resident revenue', result=>fmt(result.revenue)],
+    ['Less building rent', ()=>fmt(offer ? -offer : 0)],
+    ['Less operating expenses', ()=>fmt(expenses ? -expenses : 0)],
+    ['Maximum rent at target profit', result=>fmt(result.maximum)],
+    ['Monthly profit', result=>fmt(result.profit)]
+  ];
+  rows.forEach(([label,format],index)=>{
+    const row = table.insertRow();
+    const heading = document.createElement('th');
+    heading.scope = 'row';
+    heading.textContent = label;
+    row.append(heading);
+    const isProfit = index===rows.length-1;
+    if(isProfit) row.className = 'profit-row';
+    for(const result of results) {
+      const cell = row.insertCell();
+      cell.textContent = result ? format(result) : '—';
+      if(isProfit && result?.profit<0) cell.className = 'bad';
+    }
+  });
 }
 function update() {
-  const invalid = document.querySelector('input:invalid');
+  const invalid = document.querySelector('#calculatorView input:invalid');
   byId('errors').hidden = !invalid;
   show('errors',invalid?'Enter a valid number for '+(invalid.getAttribute('aria-label')||invalid.parentElement.textContent.trim())+'.':'');
   byId('saveQuoteButton').disabled = Boolean(invalid);
   if(invalid) {
-    for(const id of ['rooms','beds','expenseSummary','maximum','targetNote','profit','gap','occupied','revenue','operating','surplus','breakEven','required']) show(id,'—');
-    show('verdict','Check the highlighted input.');
-    byId('verdict').className='bad';
-    byId('scenarios').replaceChildren();
+    for(const id of ['rooms','beds','expenseSummary','targetNote']) show(id,'—');
+    renderScenarios([null,null,null]);
     return;
   }
   const data = read();
   try {localStorage.setItem(key,JSON.stringify(data));} catch {}
-  const {property,occupancy,rate,target,offer,floors,expenses} = data;
+  const {occupancy,rate,target,offer,floors,expenses,expenseNames} = data;
+  Array.from(byId('expenses').querySelectorAll('input[type=number]')).forEach((field,index)=>{
+    field.setAttribute('aria-label',(expenseNames[index].trim()||expenseLabels[index])+' in rupees per month');
+  });
   const rooms = floors.reduce((sum,row)=>sum+row[1],0);
   const beds = floors.reduce((sum,row)=>sum+row[2],0);
   const operating = expenses.reduce((sum,cost)=>sum+cost,0);
-  const result = calculate(beds,occupancy,rate,operating,target,offer);
-  const gap = result.profit-target;
   show('rooms',rooms);
   show('beds',beds);
   show('expenseSummary','· '+fmt(operating));
-  show('maximum',fmt(result.maximum));
-  show('targetNote','At '+percent.format(occupancy/100)+' planned occupancy and '+fmt(target)+' target profit');
-  show('verdict',gap>=0?'Proposed rent meets your profit target':result.maximum===0?'No room for positive rent at this profit target':'Proposed rent falls short of your profit target');
-  byId('verdict').className=gap>=0?'good':'bad';
-  show('profit',fmt(result.profit));
-  show('gap',fmt(gap));
-  show('occupied',result.occupied+' of '+beds);
-  show('revenue',fmt(result.revenue));
-  show('operating',fmt(operating));
-  show('surplus',fmt(result.surplus));
-  show('breakEven',threshold(operating+offer,rate,beds));
-  show('required',threshold(operating+offer+target,rate,beds));
-  const scenarios = byId('scenarios');
-  scenarios.replaceChildren();
-  for(const level of [100,95,90,85,80,75,70]) {
-    const scenario = calculate(beds,level,rate,operating,target,offer);
-    const row = scenarios.insertRow();
-    for(const value of [level+'%',scenario.occupied,fmt(scenario.maximum),fmt(scenario.profit)]) row.insertCell().textContent=value;
-    if(scenario.profit<target) row.cells[3].className='bad';
-  }
+  const scenarios = [100,90,80].map(level=>calculate(beds,level,rate,operating,target,offer));
+  renderScenarios(scenarios,beds,offer,operating);
+  const planned = calculate(beds,occupancy,rate,operating,target,offer);
+  show('targetNote','At '+percent.format(occupancy/100)+' planned occupancy, maximum rent is '+fmt(planned.maximum)+' with a '+fmt(target)+' profit target.');
 }
 document.addEventListener('input',event=>{
   if(event.target.matches('#calculatorView input') && event.target.id!=='quoteName') {
