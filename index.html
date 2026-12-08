@@ -12,6 +12,7 @@
 [hidden]{display:none!important}.site-nav{display:flex;gap:8px;margin:0 0 16px}.site-nav button[aria-pressed=true]{background:var(--green);color:white}.saved-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}.saved-item{border:1px solid var(--rule);border-radius:12px;padding:12px;overflow-wrap:anywhere}.delete-quote{color:var(--warn);border-color:var(--warn)}.saved-item h3,.saved-item p{margin:0 0 4px}.save-form{margin-top:16px}.save-form input{max-width:340px}
 
 header{background:linear-gradient(120deg,#173e36,#17644f);border:1px solid #1d5245}.decision{background:#fff;border-color:#b8d7ca}.layout{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}.scenario-table th,.scenario-table td{padding:10px 5px}.scenario-table td{white-space:nowrap}.scenario-table tbody th{color:var(--ink);font-weight:550;text-align:left}.scenario-table .profit-row{background:#e5f3e9}.scenario-table .profit-row th,.scenario-table .profit-row td{font-weight:750}.scenario-table thead th{background:#173e36;color:white}.scenario-wrap{overflow-x:auto}.expense-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,36%);gap:9px;margin-bottom:8px}.expense-row input{min-width:0}.decision #targetNote{margin-top:10px}@media(max-width:440px){.scenario-table{font-size:.8rem}.scenario-table td,.scenario-table th{padding:9px 3px}}
+.lease-results{margin-top:16px}.lease-table{min-width:760px}.lease-table td,.lease-table th{white-space:nowrap}.lease-metrics{grid-template-columns:minmax(0,1fr) auto}.lease-metrics dd{overflow-wrap:anywhere}.lease-roi{margin-top:12px}.lease-roi summary{color:var(--green)}.lease-roi p{margin:8px 0}
 </style>
 </head>
 <body>
@@ -60,12 +61,28 @@ header{background:linear-gradient(120deg,#173e36,#17644f);border:1px solid #1d52
 <section class="panel quote"><h2>Save quote</h2>
 <form class="save-form" id="saveQuote">
 <label>Quote name<input id="quoteName" maxlength="100" placeholder="e.g. Navrangpura PG – first offer"></label>
-<div class="actions"><button id="saveQuoteButton" type="submit">Save quote</button></div>
+<div class="actions"><button id="saveQuoteButton" type="submit">Save quote</button><button id="updateQuoteButton" type="submit" hidden>Update saved quote</button></div>
 <p id="saveStatus" class="subtle" role="status"></p>
 </form>
 </section>
 </div>
 </div>
+<section class="panel lease-results" aria-labelledby="leaseTitle">
+<h2 id="leaseTitle">Lease investment &amp; ROI</h2>
+<div class="fields">
+<label>Lease start<input type="date" id="leaseStart" required></label>
+<label>Lease term (years)<input type="number" id="leaseYears" min="1" max="30" step="1" required></label>
+<label>Annual building rent increase (%)<input type="number" id="leaseEscalation" min="0" max="100" step="0.01" required></label>
+<label>Discounted rent months<input type="number" id="discountMonths" min="0" max="12" step="1" required></label>
+<label>Rent discount (%)<input type="number" id="rentDiscount" min="0" max="100" step="0.01" required></label>
+<label>Fit-out investment (₹)<input type="number" id="fitOut" min="0" step="1" required></label>
+<label>Deposit (months of full starting rent)<input type="number" id="depositMonths" min="0" step="0.01" required></label>
+<label>Expected deposit refund (%)<input type="number" id="depositRefund" min="0" max="100" step="0.01" required></label>
+<label>Annual resident rent growth (%)<input type="number" id="residentGrowth" min="0" max="100" step="0.01" required></label>
+<label>Annual operating expense growth (%)<input type="number" id="expenseGrowth" min="0" max="100" step="0.01" required></label>
+</div>
+<div id="roiOutput"></div>
+</section>
 <div class="actions"><button type="button" id="reset" class="reset">Reload sample property</button></div>
 </div>
 <section id="savedView" class="panel" aria-labelledby="savedTitle" hidden>
@@ -83,6 +100,11 @@ const defaults = {
   expenses:[35000,22000,18000,18000,100000,40000,5000,12000,5000,0,0]
 };
 const expenseLabels = ['Maharaj salary','Cleaning staff','Manager salary','Security','Food groceries','Electricity','Wi-Fi','Maintenance','Other expenses','Additional recurring costs','Monthly fit-out recovery'];
+const leaseDefaults = {
+  leaseStart:'2027-01-01', leaseYears:8, leaseEscalation:7, discountMonths:6, rentDiscount:50,
+  fitOut:0, depositMonths:2, depositRefund:100, residentGrowth:0, expenseGrowth:0
+};
+const leaseFields = Object.keys(leaseDefaults);
 const assumptions = ['property','occupancy','rate','target','offer'];
 const key = 'home-pg-calculator-v1';
 const quotesKey = 'home-pg-saved-quotes-v1';
@@ -126,6 +148,7 @@ function addFloor([name,rooms,beds]) {
 }
 function load(data) {
   assumptions.forEach(id=>{byId(id).value=data[id];});
+  leaseFields.forEach(id=>{byId(id).value=data.lease?.[id] ?? leaseDefaults[id];});
   byId('floors').replaceChildren();
   data.floors.forEach(addFloor);
   byId('expenses').replaceChildren();
@@ -147,7 +170,8 @@ function read() {
   });
   const expenses = Array.from(byId('expenses').querySelectorAll('input[type=number]'),field=>field.valueAsNumber);
   const expenseNames = Array.from(byId('expenses').querySelectorAll('input[type=text]'),field=>field.value);
-  return {...fields,floors,expenses,expenseNames};
+  const lease = Object.fromEntries(leaseFields.map(id=>[id,id==='leaseStart'?byId(id).value:byId(id).valueAsNumber]));
+  return {...fields,floors,expenses,expenseNames,lease};
 }
 function renderScenarios(results, beds, offer, expenses) {
   const table = byId('scenarios');
@@ -180,9 +204,11 @@ function update() {
   byId('errors').hidden = !invalid;
   show('errors',invalid?'Enter a valid number for '+(invalid.getAttribute('aria-label')||invalid.parentElement.textContent.trim())+'.':'');
   byId('saveQuoteButton').disabled = Boolean(invalid);
+  byId('updateQuoteButton').disabled = Boolean(invalid);
   if(invalid) {
     for(const id of ['rooms','beds','expenseSummary','targetNote']) show(id,'—');
     renderScenarios([null,null,null]);
+    show('roiOutput','Complete the highlighted fields to see the lease projection.');
     return;
   }
   const data = read();
@@ -199,6 +225,7 @@ function update() {
   show('expenseSummary','· '+fmt(operating));
   const scenarios = [100,90,80].map(level=>calculate(beds,level,rate,operating,target,offer));
   renderScenarios(scenarios,beds,offer,operating);
+  drawLease(byId('roiOutput'),data);
   const planned = calculate(beds,occupancy,rate,operating,target,offer);
   show('targetNote','At '+percent.format(occupancy/100)+' planned occupancy, maximum rent is '+fmt(planned.maximum)+' with a '+fmt(target)+' profit target.');
 }
@@ -216,10 +243,97 @@ byId('add').addEventListener('click',()=>{
 byId('reset').addEventListener('click',()=>{
   if(window.confirm('Replace your current inputs with the sample property example?')) {
     load(defaults);
+    openedQuote = undefined;
+    byId('updateQuoteButton').hidden = true;
     byId('quoteName').value = '';
     show('saveStatus','');
   }
 });
+function projectLease(data) {
+  const terms = {...leaseDefaults,...data.lease};
+  const beds = data.floors.reduce((sum,row)=>sum+row[2],0);
+  const occupied = Math.floor(beds*data.occupancy/100 + 1e-9);
+  const baseExpense = data.expenses.reduce((sum,cost)=>sum+cost,0);
+  const firstRent = data.offer * (terms.discountMonths ? 1-terms.rentDiscount/100 : 1);
+  const deposit = Math.round(data.offer*terms.depositMonths);
+  const refund = Math.round(deposit*terms.depositRefund/100);
+  const investment = terms.fitOut+deposit;
+  let cumulative = -investment;
+  let operating = 0;
+  let totalRent = 0;
+  let payback = investment===0 ? 0 : null;
+  let fitOutPayback = terms.fitOut===0 ? 0 : null;
+  const years = Array.from({length:terms.leaseYears},(_,year)=>{
+    const rent = Math.round(data.offer*(1+terms.leaseEscalation/100)**year);
+    const rate = data.rate*(1+terms.residentGrowth/100)**year;
+    const expense = Math.round(baseExpense*(1+terms.expenseGrowth/100)**year);
+    const revenue = Math.round(occupied*rate);
+    let rentPaid = 0;
+    let profit = 0;
+    for(let month=1;month<=12;month++){
+      const due = year===0 && month<=terms.discountMonths ? Math.round(firstRent) : rent;
+      rentPaid += due;
+      const monthlyProfit = revenue-expense-due;
+      profit += monthlyProfit;
+      operating += monthlyProfit;
+      const elapsed = 12*year+month;
+      cumulative += monthlyProfit;
+      if(elapsed===12*terms.leaseYears) cumulative += refund;
+      if(payback===null && cumulative>=0) payback = elapsed;
+      if(fitOutPayback===null && operating>=terms.fitOut) fitOutPayback = elapsed;
+    }
+    totalRent += rentPaid;
+    return {rent, rentPaid, revenue:revenue*12, expenses:expense*12, profit, cumulative,
+      breakEven:rate>0?Math.ceil((rent+expense)/rate):null};
+  });
+  return {terms,occupied,beds,firstRent:Math.round(firstRent),deposit,refund,investment,operating,totalRent,
+    cumulative,payback,fitOutPayback,years,roi:investment>0?cumulative/investment:null};
+}
+function drawLease(container,data) {
+  const model = projectLease(data);
+  const {terms} = model;
+  const opening = model.investment+model.firstRent;
+  const months = value=>value===null?'Outside lease term':value===0?'No investment':'Month '+value;
+  const make = (tag,value)=>{const element=document.createElement(tag);element.textContent=value;return element;};
+  const metrics = document.createElement('dl');
+  metrics.className = 'metrics lease-metrics';
+  const pairs = [
+    ['Opening cash including first rent',fmt(opening)],['Fit-out',fmt(terms.fitOut)],
+    ['Security deposit',fmt(model.deposit)],['First month’s rent',fmt(model.firstRent)],
+    ['Total lease rent',fmt(model.totalRent)],['Total operating profit',fmt(model.operating)],
+    ['Deposit refund at lease end',fmt(model.refund)],['Net cash after fit-out and deposit',fmt(model.cumulative)],
+    ['Lease ROI on fit-out plus deposit',model.roi===null?'No upfront investment':percent.format(model.roi)],
+    ['Fit-out payback',months(model.fitOutPayback)],['Fit-out and deposit cash payback',months(model.payback)]
+  ];
+  pairs.forEach(([name,value])=>metrics.append(make('dt',name),make('dd',value)));
+  const wrap = document.createElement('div');
+  wrap.className = 'scenario-wrap';
+  const table = document.createElement('table');
+  table.className = 'lease-table';
+  table.setAttribute('aria-label','Year-by-year lease projection');
+  const header = table.createTHead().insertRow();
+  ['Lease year','Full rent / month','Resident revenue','Rent paid','Operating expenses','Operating profit','Break-even beds at full rent','Cumulative cash'].forEach(label=>{
+    const cell = make('th',label);
+    cell.scope = 'col';
+    header.append(cell);
+  });
+  const body = table.createTBody();
+  const start = new Date(terms.leaseStart+'T00:00:00Z');
+  model.years.forEach((year,index)=>{
+    const anniversary = new Date(start);
+    anniversary.setUTCFullYear(start.getUTCFullYear()+index);
+    const label = anniversary.toLocaleDateString('en-IN',{month:'short',year:'numeric',timeZone:'UTC'});
+    const row = body.insertRow();
+    row.insertCell().textContent = (index+1)+' · '+label;
+    [fmt(year.rent),fmt(year.revenue),fmt(year.rentPaid),fmt(year.expenses),fmt(year.profit),year.breakEven??'—',fmt(year.cumulative)].forEach(value=>{row.insertCell().textContent=value;});
+  });
+  wrap.append(table);
+  const breakdown = make('p',model.occupied+' of '+model.beds+' beds at planned occupancy. The rent increase applies each lease anniversary. Resident rates and operating costs change only by the annual percentages entered above.');
+  breakdown.className = 'subtle';
+  const explanation = make('p','Operating profit is resident revenue less rent and operating expenses. Net cash deducts the fit-out and deposit, then adds the expected refund at lease end. ROI is net cash divided by fit-out plus deposit. Opening cash includes first rent, which is counted once in the lease totals. Payback shows the first month cumulative cash reaches the investment. Figures exclude financing, taxes and additional working capital.');
+  explanation.className = 'subtle';
+  container.replaceChildren(metrics,breakdown,wrap,explanation);
+}
 function readQuotes() {
   const raw = localStorage.getItem(quotesKey);
   const quotes = raw ? JSON.parse(raw) : [];
@@ -233,6 +347,7 @@ function switchView(savedView) {
   byId('savedTab').setAttribute('aria-pressed',String(savedView));
   if(savedView) renderQuotes();
 }
+let openedQuote;
 function renderQuotes() {
   const list = byId('savedList');
   list.replaceChildren();
@@ -263,9 +378,11 @@ function renderQuotes() {
     open.setAttribute('aria-label','Open quote '+quote.name);
     open.addEventListener('click',()=>{
       if(JSON.stringify(read())!==JSON.stringify(quote.inputs) && !window.confirm('Replace the current calculator inputs with this saved quote?')) return;
+      openedQuote = quote;
       load(quote.inputs);
+      byId('updateQuoteButton').hidden = false;
       byId('quoteName').value = quote.name;
-      show('saveStatus','Opened saved quote. Saving again creates a new entry.');
+      show('saveStatus','Opened saved quote. Use Update saved quote to keep your changes on this entry.');
       switchView(false);
       byId('calculatorTab').focus();
     });
@@ -293,7 +410,14 @@ function renderQuotes() {
       }
     });
     actions.append(open,remove);
-    item.append(title,detail,date,actions);
+    const roi = document.createElement('details');
+    roi.className = 'lease-roi';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Lease investment & ROI';
+    const report = document.createElement('div');
+    drawLease(report,quote.inputs);
+    roi.append(summary,report);
+    item.append(title,detail,date,actions,roi);
     list.append(item);
   }
 }
@@ -311,8 +435,20 @@ byId('saveQuote').addEventListener('submit',event=>{
   }
   try {
     const quotes = readQuotes();
-    quotes.unshift({name, inputs:read(), savedAt:new Date().toISOString()});
+    const entry = {name, inputs:read(), savedAt:new Date().toISOString()};
+    if(event.submitter?.id==='updateQuoteButton') {
+      const index = quotes.findIndex(quote=>JSON.stringify(quote)===JSON.stringify(openedQuote));
+      if(index<0) {
+        show('saveStatus','This saved quote changed. Reopen it before updating.');
+        return;
+      }
+      quotes[index] = entry;
+    } else {
+      quotes.unshift(entry);
+    }
     localStorage.setItem(quotesKey,JSON.stringify(quotes));
+    openedQuote = entry;
+    byId('updateQuoteButton').hidden = false;
     show('saveStatus','Saved “'+name+'”. Find it under Saved Quotes.');
   } catch {
     show('saveStatus','Could not save this quote. Check that browser storage is available.');
